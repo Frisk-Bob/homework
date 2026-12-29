@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#050617">
+  <title>霓虹疾行 · NEON STRIDE</title>
+  <meta name="description" content="霓虹疾行：一款可以立即开玩的屋顶跑酷小游戏。跳跃、二段跳、滑铲，在霓虹不夜城中刷新最高分。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23070a24'/%3E%3Cpath d='M10 44 24 14h11L21 44zm19 0 14-30h11L40 44z' fill='%2354ecff'/%3E%3Cpath d='M34 44 48 14h9L43 44z' fill='%23ff66c4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" data-state="menu" data-muted="false">
+    <canvas id="game" tabindex="0" role="img" aria-label="霓虹疾行游戏画面：在霓虹都市的屋顶上奔跑，跳过路障、滑过激光闸并收集星核。">
+      你的浏览器不支持 Canvas，请使用较新的 Chrome、Edge 或 Safari 打开。
+    </canvas>
+    <div class="screen-fx" aria-hidden="true"></div>
+
+    <header class="hud" id="hud" aria-label="游戏数据" hidden>
+      <div class="hud-left">
+        <div class="hud-brand" aria-hidden="true">
+          <span class="brand-slash">//</span>
+          <span class="brand-name">NEON<br>STRIDE</span>
+        </div>
+        <div class="score-wrap">
+          <span class="hud-label">SCORE</span>
+          <strong id="hudScore">000000</strong>
+        </div>
+        <div class="hud-best">
+          <span>BEST</span>
+          <strong id="hudBest">000000</strong>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="pill pill--combo" id="comboPill" hidden>
+          <span class="pill-icon" aria-hidden="true">✦</span>
+          <span class="pill-text">连击</span>
+          <strong id="hudCombo">×1</strong>
+        </div>
+        <div class="pill pill--shield" id="shieldPill" hidden>
+          <span class="shield-dot" aria-hidden="true"></span>
+          <span>护盾就绪</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-stat hud-shards" title="收集的星核">
+          <span class="gem-icon" aria-hidden="true"></span>
+          <strong id="hudShards">0</strong>
+        </div>
+        <div class="hud-stat hud-dist" title="奔跑距离">
+          <strong id="hudDist">0</strong><small>m</small>
+        </div>
+        <div class="speed-box" aria-hidden="true">
+          <span>SPD</span>
+          <div class="speed-track"><i id="speedFill"></i></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="corner-actions">
+      <button class="icon-btn" id="pauseBtn" type="button" aria-label="暂停游戏" title="暂停 (P)" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></svg>
+      </button>
+      <button class="icon-btn sound-btn" id="soundBtn" type="button" aria-label="关闭声音" title="关闭声音">
+        <span class="sound-on-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor"/><path d="M15.2 8.6a5 5 0 0 1 0 6.8M17.8 6.2a8.6 8.6 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+        <span class="sound-off-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor"/><path d="m15.5 9 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+      </button>
+    </div>
+
+    <div class="coach" id="coach" role="status" aria-live="polite"></div>
+
+    <div class="desk-hint" aria-hidden="true">
+      <kbd>Space</kbd><span>/</span><kbd>↑</kbd><span>跳跃</span>
+      <i></i>
+      <kbd>↓</kbd><span>滑铲</span>
+      <i></i>
+      <kbd>P</kbd><span>暂停</span>
+    </div>
+
+    <div class="touch-controls" id="touchControls" aria-label="触屏操作">
+      <button class="touch-btn touch-btn--slide" id="btnSlide" type="button" tabindex="-1" aria-label="滑铲，按住穿过激光闸">
+        <span class="touch-arrow" aria-hidden="true">↓</span>
+        <span>滑铲</span>
+      </button>
+      <button class="touch-btn touch-btn--jump" id="btnJump" type="button" tabindex="-1" aria-label="跳跃，空中再按一次二段跳">
+        <span class="touch-arrow" aria-hidden="true">↑</span>
+        <span>跳跃</span>
+      </button>
+    </div>
+
+    <section class="overlay overlay--menu" id="menuOverlay" aria-labelledby="gameTitle">
+      <div class="menu-copy">
+        <p class="eyebrow">ROOFTOP PARKOUR <span>/</span> 不夜城屋顶跑酷</p>
+        <h1 id="gameTitle">
+          <span class="title-cn">霓虹<span class="title-accent">疾行</span></span>
+          <span class="title-en">NEON STRIDE</span>
+        </h1>
+        <p class="lead">翻越路障，滑过激光闸，收集星核。<br class="lead-br">在霓虹屋顶上，跑出你的最高分。</p>
+
+        <div class="controls-list">
+          <div class="control-chip">
+            <span class="keys">
+              <span class="when-desktop"><kbd>Space</kbd><kbd>↑</kbd></span>
+              <span class="when-touch"><kbd>点按</kbd></span>
+            </span>
+            <span class="control-copy"><b>跳跃</b><small>空中再按一次 · 二段跳</small></span>
+          </div>
+          <div class="control-chip">
+            <span class="keys">
+              <span class="when-desktop"><kbd>↓</kbd><kbd>S</kbd></span>
+              <span class="when-touch"><kbd>按住</kbd></span>
+            </span>
+            <span class="control-copy"><b>滑铲</b><small>按住穿过红色激光闸</small></span>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="startBtn" class="btn btn--primary" type="button" aria-keyshortcuts="Space Enter">
+            <span>开始奔跑</span><span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+          <div class="best-card">
+            <span>最高分</span>
+            <strong id="menuBest">000000</strong>
+          </div>
+        </div>
+
+        <p class="menu-footnote">
+          <span class="when-desktop">P 暂停 · 支持键盘与鼠标</span>
+          <span class="when-touch">点击「跳跃」与「滑铲」操作</span>
+          <span class="footnote-dot">·</span> 横屏体验更佳
+        </p>
+      </div>
+      <div class="menu-vertical" aria-hidden="true">NIGHT SHIFT — 2049 · KEEP RUNNING</div>
+    </section>
+
+    <section class="overlay overlay--modal" id="pauseOverlay" aria-labelledby="pauseTitle" hidden>
+      <div class="modal-card">
+        <p class="eyebrow">TAKE A BREATH</p>
+        <h2 id="pauseTitle">暂停中</h2>
+        <p class="modal-desc">夜还长，调整好呼吸再出发。</p>
+        <div class="pause-stats">
+          <div><span>当前得分</span><strong id="pauseScore">000000</strong></div>
+          <div><span>距离</span><strong id="pauseDist">0 m</strong></div>
+          <div><span>星核</span><strong id="pauseShards">0</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button id="resumeBtn" class="btn btn--primary" type="button">继续奔跑 <kbd>P</kbd></button>
+          <button id="restartPauseBtn" class="btn btn--ghost" type="button">重新开始 <kbd>R</kbd></button>
+          <button id="menuPauseBtn" class="btn btn--text" type="button">返回主菜单</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="overlay overlay--modal" id="gameoverOverlay" aria-labelledby="resultTitle" hidden>
+      <div class="modal-card modal-card--result" id="resultCard">
+        <div class="result-head">
+          <div>
+            <p class="eyebrow" id="resultKicker">RUN COMPLETE</p>
+            <h2 id="resultTitle">本次奔跑结束</h2>
+            <p class="modal-desc" id="resultReason">撞上了霓虹障碍，下次看准节奏。</p>
+          </div>
+          <span class="badge" id="newBestBadge" hidden>NEW BEST</span>
+        </div>
+
+        <div class="result-main">
+          <span>本局得分</span>
+          <strong id="finalScore">000000</strong>
+        </div>
+
+        <div class="result-stats">
+          <div><span>距离</span><strong id="finalDistance">0 m</strong></div>
+          <div><span>星核</span><strong id="finalShards">0</strong></div>
+          <div><span>最高倍率</span><strong id="finalTier">×1</strong></div>
+        </div>
+
+        <p class="result-best"><span>历史最高分</span><strong id="finalBest">000000</strong></p>
+
+        <div class="modal-actions">
+          <button id="retryBtn" class="btn btn--primary" type="button">再来一局 <kbd>R</kbd></button>
+          <button id="menuResultBtn" class="btn btn--ghost" type="button">返回主菜单</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="flash" id="flash" aria-hidden="true"></div>
+    <div class="sr-only" id="srStatus" aria-live="polite"></div>
+  </div>
+
+  <noscript>
+    <p class="noscript">这个小游戏需要启用 JavaScript 才能运行。</p>
+  </noscript>
+  <script src="game.js"></script>
+</body>
+</html>
